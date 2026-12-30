@@ -186,54 +186,6 @@ const PROGS={
   ul:{id:'ul',name:'Upper / Lower',short:'U/L',freq:'4x / week',sessions:[
     {key:'upper',label:'Upper',exercises:[ex('Flat Barbell Bench Press',2,6,10,'Compound',8),ex('Bent Over Barbell Row',2,8,10,'Compound',8),ex('Dumbbell Lateral Raise',4,12,15,'Isolation',10),ex('V-Bar Lat Pulldown',3,8,12,'Compound',8),ex('Cable Chest Fly',3,12,15,'Isolation',10),ex('Cable Overhead Tricep Extension',2,10,12,'Isolation',10),ex('Barbell Curl',2,10,12,'Isolation',10)]},
     {key:'lower',label:'Lower',exercises:[ex('Barbell Back Squat',3,5,8,'Compound',8),ex('Romanian Deadlift',3,8,12,'Compound',8),ex('Hip Thrust',3,8,10,'Isolation',10),ex('Leg Extension Machine',3,12,15,'Isolation',10),ex('Seated Leg Curl',3,10,12,'Isolation',10)]}]},
-  plyo:{id:'plyo',name:'Plyometrics',short:'Plyo',freq:'3x / week',sessions:[
-    {key:'lower_power',label:'Lower Power',exercises:[
-      plyo('Pogo Hops',3,15,90,'Calf/ankle dominant — stiff-legged, quick ground contact'),
-      plyo('Tuck Jumps',4,6,120,'Quad dominant — drive knees up, land soft'),
-      plyo('Forward Hurdle Hops',4,6,120,'Glute/hamstring dominant — hop forward over an imaginary line or low object, both legs')
-    ]},
-    {key:'upper_power',label:'Upper Power',exercises:[
-      plyo('Plyo Push-Ups',4,6,120,'Press explosively so hands leave the floor, land soft'),
-      plyo('Plyometric Pull-Ups',4,5,150,'Pull explosively, briefly release hands at the top, re-grip before lowering — needs a pull-up bar'),
-      plyo('Clap Push-Ups',3,5,150,'Progression from plyo push-up — clap mid-air before landing, only once the base version is smooth')
-    ]},
-    {key:'reactive_strength',label:'Reactive Strength',exercises:[
-      plyo('Depth Jumps (low step)',4,5,150,'Step off a low, stable step/stair, land and rebound instantly — minimise ground contact time'),
-      plyo('Lateral Bounds',4,8,120,'Side-to-side bound, stick or instantly rebound off each landing'),
-      plyo('Drop Push-Ups',4,5,150,'Hands start elevated on two stable low supports — drop into the push-up and rebound explosively')
-    ]}
-  ]},
-  hyrox:{id:'hyrox',name:'HYROX',short:'HYROX',freq:'4x / week + 2 optional runs',sessions:[
-    {key:'hx_d1',label:'Day 1 • Threshold Run',exercises:[
-      interval('Threshold Run',3,600,120,'Warm up 10 min easy first, cool down 5-10 min after. Run each 10 min block at threshold: comfortably hard, roughly 10k race effort - you can say a few words but not hold a conversation. 2 min easy jog between blocks. Log distance covered each block to track progress.')
-    ]},
-    {key:'hx_d2',label:'Day 2 • Strength',exercises:[
-      {...dist('Sled Push',2,50,180,'50 m at 150 kg (including the sled). Low drive position, short powerful steps. No sled? Use the swap button for Leg Press: 2 sets of 8-10 heavy reps.'),alts:{'Leg Press':{type:'Compound',rLo:8,rHi:10,rpe:9,rest:180,cue:'Heavy. 2 sets of 8-10 reps, controlled with full range of motion. Take the last set close to failure.'}}},
-      {...dist('Sled Pull',2,50,180,'50 m at 100 kg (including the sled). Hand-over-hand, lean back and drive with the legs. No sled? Use the swap button for Close Grip Seated Row: 2 sets of 8-10 heavy reps.'),alts:{'Close Grip Seated Row':{type:'Compound',rLo:8,rHi:10,rpe:9,rest:180,cue:'Heavy. 2 sets of 8-10 reps, chest up, pull to the lower ribs and squeeze. Take the last set close to failure.'}}},
-      ex('Romanian Deadlift',2,6,8,'Compound',9,'Heavy. Hinge from the hips, bar close to the legs, feel the hamstrings load. Stop 1-2 reps before form breaks.',180),
-      ex('Sit Ups',3,10,15,'Isolation',9,'Controlled reps, take each set to failure. Swap to Cable Crunch or Knee Raises if you prefer.',120)
-    ]},
-    {key:'hx_d3',label:'Day 3 • Ski + Row',exercises:[
-      dist('SkiErg',1,5000,180,'5 km at an easy, conversational pace. Smooth rhythm, drive with the lats and hinge from the hips. The timer runs while you work, so just keep it steady.'),
-      dist('Rowing',1,5000,120,'5 km at an easy, conversational pace. Legs-back-arms, controlled slide. Steady, not a race.')
-    ]},
-    {key:'hx_d4',label:'Day 4 • Compromised Run',exercises:[
-      dist('Run',1,1000,30,'1 km at race pace - this is the pace you want to hold on race day.'),
-      dist('Burpee Broad Jumps',1,80,30,'80 m. Chest to floor, jump forward for distance. Keep a rhythm you can hold.'),
-      dist('Run',1,1000,30,'1 km at race pace, straight off the station.'),
-      dist('Farmers Carry',1,200,30,'200 m with 24 kg in each hand. Tall posture, brace the core, controlled steps.'),
-      dist('Run',1,1000,30,'1 km at race pace, straight off the station.'),
-      dist('Sandbag Lunges',1,100,30,'100 m with a 20 kg sandbag. Upright torso, full step.'),
-      dist('Run',1,1000,30,'1 km at race pace, straight off the station.'),
-      ex('Wall Balls',1,100,100,'Compound',9,'100 reps with a 6 kg ball. Break it up early (sets of 20-25) rather than fail late. Log the weight and reps you completed.',120)
-    ]},
-    {key:'hx_opt_vo2',label:'Optional • VO2 Max 4x4',optional:true,exercises:[
-      interval('VO2 Max Intervals — Run',4,240,180,'Norwegian 4x4 - 90-95% max HR, hard but controlled. 3 min easy jog recovery between rounds. Warm up 10 min first. Log distance covered each round to track progression.')
-    ]},
-    {key:'hx_opt_long',label:'Optional • Long Run',optional:true,exercises:[
-      {...interval('Long Run — Easy Pace',1,3600,0,'60 min at a genuinely easy, conversational pace. Slower is fine - this builds your aerobic base. Log total distance covered.'),easy:true}
-    ]}
-  ]},
   pl:{id:'pl',name:'Powerlifting Peaking Block',short:'Power',freq:'4x / week',sessions:buildPLSessions()}
 };
 
@@ -560,7 +512,7 @@ function Home({planId,hist,streak,onStart,onSettings}){
             style={{width:'100%',height:50,borderRadius:12,background:'linear-gradient(135deg,#0C4A6E,'+A+')',color:'#000',fontSize:16,fontWeight:800}}/>
         </>} style={{marginBottom:16}}/>
         <div style={{fontSize:12,fontWeight:700,marginBottom:8}}>All Sessions</div>
-        <div style={{display:'grid',gridTemplateColumns:'repeat('+(prog.id==='hyrox'?3:prog.sessions.length)+',1fr)',gap:8}}>
+        <div style={{display:'grid',gridTemplateColumns:'repeat('+prog.sessions.length+',1fr)',gap:8}}>
           {prog.sessions.map((s,i)=>{
             const isSel=s.label===active,isRec=s.label===rec;
             return<div key={i} onClick={()=>setSel(s.label===sel?null:s.label)}
@@ -1720,7 +1672,7 @@ function App(){
   },[authUser&&authUser.id]);
 
   useEffect(()=>{
-    setOb(ld(K.ob,false));setName(ld(K.nm,''));setUnit(ld(K.ut,'kg'));setPlanId(ld(K.pl,'ppl'));
+    setOb(ld(K.ob,false));setName(ld(K.nm,''));setUnit(ld(K.ut,'kg'));setPlanId((p=>PROGS[p]?p:'ppl')(ld(K.pl,'ppl')));
     const rh=ld(K.hi,[]);setHist(Array.isArray(rh)?rh.map(h=>({...h,exercises:Array.isArray(h.exercises)?h.exercises.map(e=>({...e,sets:Array.isArray(e.sets)?e.sets:[],notes:e.notes||''})):[]})):[]);
     const rs=ld(K.st,DEF_ST);setStreak({...DEF_ST,...rs,dates:Array.isArray(rs.dates)?rs.dates:[],total:rs.total||0});
     setCel(ld(K.cl,[]));setSwaps(ld(K.sw,{})||{});setNutrIn(ld(K.nu,null));setNutrRes(ld(K.nr,null));
@@ -1737,7 +1689,7 @@ function App(){
       if(cancelled)return;
       if(!error&&data&&data.data){
         const d=data.data;
-        setOb(d.ob??false);setName(d.nm??'');setUnit(d.ut??'kg');setPlanId(d.pl??'ppl');
+        setOb(d.ob??false);setName(d.nm??'');setUnit(d.ut??'kg');setPlanId(PROGS[d.pl]?d.pl:'ppl');
         setHist(Array.isArray(d.hi)?d.hi:[]);setStreak(d.st?{...DEF_ST,...d.st}:DEF_ST);
         setCel(Array.isArray(d.cl)?d.cl:[]);setSwaps(d.sw||{});setNutrIn(d.nu??null);setNutrRes(d.nr??null);
         setOneRM(d.pr?{...DEF_PR,...d.pr}:DEF_PR);
