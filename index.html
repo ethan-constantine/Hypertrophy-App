@@ -81,104 +81,106 @@ const plyo=(n,s,reps,rest,cue)=>({name:n,sets:s,reps:reps,rest:rest,type:'Plyo',
 const dist=(n,s,metres,rest,cue)=>({name:n,sets:s,metres:metres,rest:rest,type:'Distance',cue:cue||''});
 const interval=(n,s,workS,rest,cue)=>({name:n,sets:s,workS:workS,rest:rest,type:'Interval',cue:cue||''});
 
-// ── POWERLIFTING PEAKING BLOCK (12-week + Wk13 retest, 4x/week) ───────────────────────────────
-// Research-backed structure: Wk1 testing, Wk2-4 accumulation (65-75%), Wk5 deload,
-// Wk6-8 intensification (77-87%), Wk9-11 peaking (88-94%), Wk12 taper/meet (openers
-// @90%, intensity held, volume cut, accessories dropped). Day4 is a lower-fatigue
-// technique day (paused squat/deficit deadlift) — no extra back squat/deadlift.
-const PL_PHASE_NOTE={
-  'Accumulation':'Accumulation phase — building volume at moderate intensity.',
-  'Deload':'Deload week — reduced volume and intensity. Let fatigue dissipate before intensity climbs.',
-  'Intensification':'Intensification phase — load climbing, volume easing off.',
-  'Peaking':'Peaking phase — low volume, high intensity. Stay sharp on technique.',
-  'Taper / Meet Week':'Meet-week opener practice — confident, crisp singles. No accessories this week — rest fully into the meet.',
+// ── POWERLIFTING PEAKING BLOCK (Week 1 max tests + 13-week block, 4x/week) ──────────────────
+// Week-by-week structure follows a classic Russian 13-week squat cycle, applied to all three
+// lifts: Wk2-3 phase-in, Wk4-6 base (4x9 / 5x7 / 7x5 / 10x3), Wk7 mid-block max test,
+// Wk8-9 switching (light speed work), Wk10-13 intense, Wk14 taper + 3-attempt retest.
+// Layout: Day 1 Squat + Bench, Day 2 Deadlift + Bench, Day 3 Squat + Bench, Day 4 Deadlift + Bench.
+// Bench runs every session of each week; squat and deadlift run sessions 1 and 3 (never on the
+// same day). All percentages are of a training max (90% of the tested 1RM). Base-week jumps:
+// squat/deadlift +5kg then +10kg, bench +2.5kg then +5kg.
+const PL_TM=0.9;
+const PL_LIFT={squat:'Competition Squat',bench:'Competition Bench Press',deadlift:'Competition Deadlift'};
+const PL_NOTE={
+  phase:'Phase-in week — getting used to training each lift often. Weights should feel comfortable.',
+  base:'Base week — high volume at moderate weight. Every rep clean; rest as long as you need between sets.',
+  test:'Mid-block max test. Take 2 full rest days before this session. Warm up in small jumps, use a spotter/safety bars, and log the heaviest clean single — it becomes your new max for the rest of the plan.',
+  switch:'Switching week — light speed work so your body recovers before the heavy weeks. Move the bar as fast as you can with perfect form.',
+  intense:'Intense week — heavier weights, less volume. Build up through the lighter sets first.',
+  taper:'Taper — lighter session to stay sharp before your retest.',
 };
-const PL_WEEKS=[
-  {week:2,phase:'Accumulation',mainPct:65,mainSets:5,repLo:5,repHi:5,mainRpe:7,mainRest:150,d4Pct:55,d4Sets:3,d4RepLo:4,d4RepHi:5,d4Rpe:6,d4Rest:150,accSets:3,accRest:75,hasDay4:true},
-  {week:3,phase:'Accumulation',mainPct:70,mainSets:4,repLo:6,repHi:6,mainRpe:7,mainRest:150,d4Pct:60,d4Sets:3,d4RepLo:4,d4RepHi:5,d4Rpe:6,d4Rest:150,accSets:3,accRest:75,hasDay4:true},
-  {week:4,phase:'Accumulation',mainPct:75,mainSets:4,repLo:5,repHi:5,mainRpe:7,mainRest:150,d4Pct:65,d4Sets:3,d4RepLo:4,d4RepHi:5,d4Rpe:6,d4Rest:150,accSets:3,accRest:75,hasDay4:true},
-  {week:5,phase:'Deload',mainPct:55,mainSets:3,repLo:5,repHi:5,mainRpe:5,mainRest:120,d4Pct:45,d4Sets:2,d4RepLo:4,d4RepHi:5,d4Rpe:5,d4Rest:120,accSets:2,accRest:75,hasDay4:true},
-  {week:6,phase:'Intensification',mainPct:77,mainSets:4,repLo:4,repHi:4,mainRpe:8,mainRest:180,d4Pct:67,d4Sets:3,d4RepLo:3,d4RepHi:4,d4Rpe:7,d4Rest:150,accSets:2,accRest:75,hasDay4:true},
-  {week:7,phase:'Intensification',mainPct:82,mainSets:3,repLo:3,repHi:3,mainRpe:8,mainRest:240,d4Pct:72,d4Sets:3,d4RepLo:3,d4RepHi:4,d4Rpe:7,d4Rest:150,accSets:2,accRest:75,hasDay4:true},
-  {week:8,phase:'Intensification',mainPct:87,mainSets:3,repLo:2,repHi:2,mainRpe:9,mainRest:270,d4Pct:77,d4Sets:2,d4RepLo:3,d4RepHi:3,d4Rpe:7,d4Rest:150,accSets:2,accRest:75,hasDay4:true},
-  {week:9,phase:'Peaking',mainPct:88,mainSets:3,repLo:2,repHi:2,mainRpe:9,mainRest:270,d4Pct:78,d4Sets:2,d4RepLo:2,d4RepHi:3,d4Rpe:7,d4Rest:150,accSets:1,accRest:75,hasDay4:true},
-  {week:10,phase:'Peaking',mainPct:91,mainSets:2,repLo:1,repHi:2,mainRpe:9,mainRest:270,d4Pct:80,d4Sets:2,d4RepLo:2,d4RepHi:3,d4Rpe:7,d4Rest:150,accSets:1,accRest:75,hasDay4:true},
-  {week:11,phase:'Peaking',mainPct:94,mainSets:2,repLo:1,repHi:1,mainRpe:9,mainRest:270,d4Pct:82,d4Sets:2,d4RepLo:2,d4RepHi:2,d4Rpe:7,d4Rest:150,accSets:1,accRest:75,hasDay4:true},
-  {week:12,phase:'Taper / Meet Week',mainPct:90,mainSets:2,repLo:1,repHi:1,mainRpe:8,mainRest:240,hasDay4:false},
+const PL_WARM='Warm up with an empty bar and a few lighter sets before the first working set. Percentages are of your training max (90% of your tested max), so weights are deliberately a little lighter.';
+// One Smolov-style session = list of [sets, reps, %] rows.
+const PL_PHASE=[
+  [[3,8,65],[1,5,70],[2,2,75],[1,1,80]],
+  [[3,8,60],[1,5,65],[2,2,70],[1,1,75]],
+  [[4,5,70],[1,3,75],[2,2,80],[1,1,90]],
 ];
-function plPctEx(n,pctOf,pct,s,lo,hi,rpe,rest,cue){return{...ex(n,s,lo,hi,'Compound',rpe,cue||'',rest),pctOf,pct};}
+const PL_PHASE2=[[[1,5,80]],[[1,5,82.5]],[[1,5,85]]];
+const PL_BASE=[[[4,9,70]],[[5,7,75]],[[7,5,80]],[[10,3,85]]];
+const PL_INTENSE=[
+  [[[1,3,65],[1,4,75],[3,4,85],[1,5,85]],[[1,3,60],[1,3,70],[1,4,80],[1,3,90],[2,5,85]],[[1,4,65],[1,4,70],[5,4,80]]],
+  [[[1,4,60],[1,4,70],[1,4,80],[1,3,90],[2,4,90]],[[1,3,65],[1,3,75],[1,3,85],[3,3,90],[1,3,95]],[[1,3,65],[1,3,75],[1,4,85],[4,5,90]]],
+  [[[1,3,60],[1,3,70],[1,3,80],[5,5,90]],[[1,3,60],[1,3,70],[1,3,80],[2,3,95]],[[1,3,65],[1,3,75],[1,3,85],[4,3,95]]],
+  [[[1,3,70],[1,4,80],[5,5,90]],[[1,3,70],[1,3,80],[4,3,95]],[[1,3,75],[1,4,90],[3,4,95]]],
+];
+const PL_TAPER=[[1,4,75],[4,4,85]];
+function plPctEx(n,pctOf,pct,s,lo,hi,rpe,rest,cue,extra){return{...ex(n,s,lo,hi,'Compound',rpe,cue||'',rest),pctOf,pct,...(extra||{})};}
 function plMaxEx(n,pctOf,rest,cue){return{...ex(n,1,1,1,'Max',10,cue||'',rest),pctOf};}
-function plAccEx(n,s,lo,hi,rest,cue){return s>0?ex(n,s,lo,hi,'Isolation',8,cue||'',rest):null;}
+// Rows for one lift in one session. Rest scales with load; first row carries the warm-up + phase note.
+function plRows(lift,rows,note,addKg){
+  return rows.map(([s,r,p],i)=>plPctEx(PL_LIFT[lift],lift,p,s,r,r,p>=90?9:p>=80?8:7,p>=90?240:p>=80?180:150,
+    i===0?(note+' '+PL_WARM):'',{tm:true,addKg:addKg||0}));
+}
 function buildPLSessions(){
-  const sessions=[];
-  sessions.push({key:'w1d1',label:'Week 1 • Squat Max Test',exercises:[
-    plMaxEx('Competition Squat','squat',240,'Warm up thoroughly in small jumps, then work up to a true 1-rep max with safety bars/a spotter. Allow 30–45 min including warm-up.')
-  ]});
-  sessions.push({key:'w1d2',label:'Week 1 • Bench Max Test',exercises:[
-    plMaxEx('Competition Bench Press','bench',240,'Warm up thoroughly, then work up to a true 1-rep max with a spotter. Allow 30–45 min including warm-up.')
-  ]});
-  sessions.push({key:'w1d3',label:'Week 1 • Deadlift Max Test',exercises:[
-    plMaxEx('Competition Deadlift','deadlift',240,'Warm up thoroughly, then work up to a true 1-rep max. Allow 30–45 min including warm-up.')
-  ]});
-  for(const w of PL_WEEKS){
-    if(w.week===12)continue;
-    const wk=w.week,note=PL_PHASE_NOTE[w.phase];
-    const benchAcc=n=>plAccEx('Paused Bench Press',n,6,10,75,'');
-    sessions.push({key:'w'+wk+'d1',label:'Week '+wk+' • Squat Day',exercises:[
-      plPctEx('Competition Squat','squat',w.mainPct,w.mainSets,w.repLo,w.repHi,w.mainRpe,w.mainRest,note),
-      benchAcc(w.accSets),
-      plAccEx('Leg Extension Machine',w.accSets,12,15,w.accRest,''),
-      plAccEx('Hip Thrust',w.accSets,10,15,w.accRest,''),
-    ].filter(Boolean)});
-    sessions.push({key:'w'+wk+'d2',label:'Week '+wk+' • Bench Day',exercises:[
-      plPctEx('Competition Bench Press','bench',w.mainPct,w.mainSets,w.repLo,w.repHi,w.mainRpe,w.mainRest,note),
-      benchAcc(w.accSets),
-      plAccEx('Cable Overhead Tricep Extension',w.accSets,10,12,w.accRest,''),
-      plAccEx('Cable Chest Fly',w.accSets,12,15,w.accRest,''),
-    ].filter(Boolean)});
-    sessions.push({key:'w'+wk+'d3',label:'Week '+wk+' • Deadlift Day',exercises:[
-      plPctEx('Competition Deadlift','deadlift',w.mainPct,w.mainSets,w.repLo,w.repHi,w.mainRpe,w.mainRest,note),
-      benchAcc(w.accSets),
-      plAccEx('Seated Leg Curl',w.accSets,10,12,w.accRest,''),
-      plAccEx('Back Extension',w.accSets,10,15,w.accRest,''),
-    ].filter(Boolean)});
-    if(w.hasDay4){
-      sessions.push({key:'w'+wk+'d4',label:'Week '+wk+' • Technique Day',exercises:[
-        plPctEx('Paused Squat','squat',w.d4Pct,w.d4Sets,w.d4RepLo,w.d4RepHi,w.d4Rpe,w.d4Rest,'Technique-focused, lower-fatigue session — no additional back squat today.'),
-        plPctEx('Deficit Deadlift','deadlift',w.d4Pct,w.d4Sets,w.d4RepLo,w.d4RepHi,w.d4Rpe,w.d4Rest,''),
-        plAccEx('Weighted Plank',w.accSets,30,45,w.accRest,'Reps field = seconds held per set.'),
-        plAccEx('Cable Crunch',w.accSets,12,15,w.accRest,''),
-      ].filter(Boolean)});
-    }
-  }
-  const w12=PL_WEEKS.find(w=>w.week===12),note12=PL_PHASE_NOTE[w12.phase];
-  sessions.push({key:'w12d1',label:'Week 12 • Squat Opener',exercises:[
-    plPctEx('Competition Squat','squat',w12.mainPct,w12.mainSets,w12.repLo,w12.repHi,w12.mainRpe,w12.mainRest,note12)
-  ]});
-  sessions.push({key:'w12d2',label:'Week 12 • Bench Opener',exercises:[
-    plPctEx('Competition Bench Press','bench',w12.mainPct,w12.mainSets,w12.repLo,w12.repHi,w12.mainRpe,w12.mainRest,note12)
-  ]});
-  sessions.push({key:'w12d3',label:'Week 12 • Deadlift Opener',exercises:[
-    plPctEx('Competition Deadlift','deadlift',w12.mainPct,w12.mainSets,w12.repLo,w12.repHi,w12.mainRpe,w12.mainRest,note12)
-  ]});
-  // Week 13 — max retest. Three attempts per lift: opener (90%), second (95%), then a new 1RM.
-  // Attempt 3 is a 'Max' set, so the weight you log updates your stored 1RM, same as Week 1.
-  const RT_NOTE='Retest week — compare today’s top single with your Week 1 max. Warm up in small jumps first (30–45 min total), use a spotter/safety bars, and take full rest between attempts.';
-  const retest=(label,key,lift,name,restA)=>{
-    sessions.push({key:key,label:'Week 13 • '+label,exercises:[
-      plPctEx(name+' — Attempt 1',lift,90,1,1,1,8,240,'Opener — fast and crisp, should feel easy. '+RT_NOTE),
-      plPctEx(name+' — Attempt 2',lift,95,1,1,1,9,restA,'Second attempt — heavy but controlled. Only continue if attempt 1 moved well.'),
-      {...plMaxEx(name+' — Attempt 3 (New Max)',lift,restA,'Go for a new 1-rep max. Log the heaviest weight you complete — it replaces your stored 1RM. Stop at attempt 2 if form or bar speed has dropped.')}
-    ]});
+  const S=[];
+  const add=(wk,d,title,exercises)=>S.push({key:'w'+wk+'d'+d,label:'Week '+wk+' • Day '+d+': '+title,exercises});
+  // Week 1 — max tests (labels unchanged so existing progress carries over)
+  S.push({key:'w1d1',label:'Week 1 • Squat Max Test',exercises:[
+    plMaxEx('Competition Squat','squat',240,'Warm up thoroughly in small jumps, then work up to a true 1-rep max with safety bars/a spotter. Allow 30–45 min including warm-up.')]});
+  S.push({key:'w1d2',label:'Week 1 • Bench Max Test',exercises:[
+    plMaxEx('Competition Bench Press','bench',240,'Warm up thoroughly, then work up to a true 1-rep max with a spotter. Allow 30–45 min including warm-up.')]});
+  S.push({key:'w1d3',label:'Week 1 • Deadlift Max Test',exercises:[
+    plMaxEx('Competition Deadlift','deadlift',240,'Warm up thoroughly, then work up to a true 1-rep max. Allow 30–45 min including warm-up.')]});
+  // 3-session weeks (phase-in, intense): bench does sessions 1-2-3, squat/deadlift do 1 and 3.
+  const threeDay=(wk,sess,note)=>{
+    add(wk,1,'Squat + Bench',[...plRows('squat',sess[0],note),...plRows('bench',sess[0],note)]);
+    add(wk,2,'Deadlift + Bench',[...plRows('deadlift',sess[0],note),...plRows('bench',sess[1],note)]);
+    add(wk,3,'Squat + Bench',[...plRows('squat',sess[2],note),...plRows('bench',sess[2],note)]);
+    add(wk,4,'Deadlift',plRows('deadlift',sess[2],note));
   };
-  retest('Squat Retest','w13d1','squat','Competition Squat',300);
-  retest('Bench Retest','w13d2','bench','Competition Bench Press',300);
-  retest('Deadlift Retest','w13d3','deadlift','Competition Deadlift',300);
-  return sessions;
+  threeDay(2,PL_PHASE,PL_NOTE.phase);
+  threeDay(3,PL_PHASE2,PL_NOTE.phase);
+  // Base weeks 4-6: bench does all 4 sessions, squat/deadlift sessions 1 and 3, plus weekly jumps.
+  [[4,0,0],[5,5,2.5],[6,10,5]].forEach(([wk,lk,bk])=>{
+    const n=PL_NOTE.base;
+    add(wk,1,'Squat + Bench',[...plRows('squat',PL_BASE[0],n,lk),...plRows('bench',PL_BASE[0],n,bk)]);
+    add(wk,2,'Deadlift + Bench',[...plRows('deadlift',PL_BASE[0],n,lk),...plRows('bench',PL_BASE[1],n,bk)]);
+    add(wk,3,'Squat + Bench',[...plRows('squat',PL_BASE[2],n,lk),...plRows('bench',PL_BASE[2],n,bk)]);
+    add(wk,4,'Deadlift + Bench',[...plRows('deadlift',PL_BASE[2],n,lk),...plRows('bench',PL_BASE[3],n,bk)]);
+  });
+  // Week 7 — mid-block max test (updates stored maxes)
+  add(7,1,'Squat + Bench Max Test',[plMaxEx('Competition Squat','squat',300,PL_NOTE.test),plMaxEx('Competition Bench Press','bench',300,'')]);
+  add(7,2,'Deadlift Max Test',[plMaxEx('Competition Deadlift','deadlift',300,PL_NOTE.test)]);
+  // Weeks 8-9 — switching: speed work off the new training max
+  [[8,60],[9,65]].forEach(([wk,p])=>{
+    const sq=[[8,2,p]],bp=[[8,3,p]],dl=[[6,2,p]],n=PL_NOTE.switch;
+    const rows=(lift,r)=>plRows(lift,r,n).map(e=>({...e,rpe:6,rest:90}));
+    add(wk,1,'Squat + Bench',[...rows('squat',sq),...rows('bench',bp)]);
+    add(wk,2,'Deadlift + Bench',[...rows('deadlift',dl),...rows('bench',bp)]);
+    add(wk,3,'Squat + Bench',[...rows('squat',sq),...rows('bench',bp)]);
+    add(wk,4,'Deadlift + Bench',[...rows('deadlift',dl),...rows('bench',bp)]);
+  });
+  // Weeks 10-13 — intense
+  PL_INTENSE.forEach((sess,i)=>threeDay(10+i,sess,PL_NOTE.intense));
+  // Week 14 — taper then 3-attempt retest. Attempt 3 is a 'Max' set, so the weight you log updates your stored 1RM.
+  add(14,1,'Squat + Bench Taper',[...plRows('squat',PL_TAPER,PL_NOTE.taper),...plRows('bench',PL_TAPER,PL_NOTE.taper)]);
+  add(14,2,'Deadlift Taper',plRows('deadlift',PL_TAPER,PL_NOTE.taper));
+  const RT='Retest — compare today’s top single with your Week 1 max. Warm up in small jumps first (30–45 min total), use a spotter/safety bars, and take full rest between attempts.';
+  const retest=(lift)=>{const n=PL_LIFT[lift];return[
+    plPctEx(n+' — Attempt 1',lift,90,1,1,1,8,240,'Opener — fast and crisp, should feel easy. '+RT),
+    plPctEx(n+' — Attempt 2',lift,95,1,1,1,9,300,'Second attempt — heavy but controlled. Only continue if attempt 1 moved well.'),
+    plMaxEx(n+' — Attempt 3 (New Max)',lift,300,'Go for a new 1-rep max. Log the heaviest weight you complete — it replaces your stored 1RM. Stop at attempt 2 if form or bar speed has dropped.')];};
+  add(14,3,'Squat + Bench Retest',[...retest('squat'),...retest('bench')]);
+  add(14,4,'Deadlift Retest',retest('deadlift'));
+  return S;
 }
 const roundPlate=kg=>Math.round(kg/2.5)*2.5;
+// Target weight for a percentage-based set (training-max sets use 90% of the stored 1RM, plus any weekly jump).
+const plTarget=(e,rm)=>(e&&e.pctOf&&e.pct!=null&&rm&&rm[e.pctOf])?roundPlate(rm[e.pctOf]*(e.tm?PL_TM:1)*e.pct/100+(e.addKg||0)):null;
+const plPctText=e=>e.pct+'% of '+e.pctOf+(e.tm?' training max':' 1RM')+(e.addKg?' + '+e.addKg+'kg':'');
 
-const APP_VERSION='2026.12.30-2';
+const APP_VERSION='2027.01.02-1';
 const PROGS={
   ppl:{id:'ppl',name:'Push / Pull / Legs',short:'PPL',freq:'6x / week',sessions:[
     {key:'push',label:'Push',exercises:[ex('Flat Barbell Bench Press',3,6,10,'Compound',8),ex('Incline Dumbbell Press',2,8,12,'Compound',8),ex('Standing Overhead Press',3,8,10,'Compound',8),ex('Dumbbell Lateral Raise',4,12,15,'Isolation',10),ex('Cable Overhead Tricep Extension',3,10,12,'Isolation',10),ex('Cable Pushdown (Rope)',2,12,15,'Isolation',10)]},
@@ -484,6 +486,12 @@ function Home({planId,hist,streak,onStart,onSettings}){
   const rec=nextSess(planId,hist);
   const active=sel||rec;
   const sess=prog.sessions.find(s=>s.label===active)||prog.sessions[0];
+  const [wv,setWv]=useState(null);
+  const wkOf=l=>{const m=/^Week (\d+)/.exec(l||'');return m?+m[1]:null;};
+  const many=prog.sessions.length>8&&wkOf(sess.label)!=null;
+  const maxWk=Math.max(0,...prog.sessions.map(s=>wkOf(s.label)||0));
+  const curWk=wv!=null?wv:wkOf(sess.label);
+  const shown=many?prog.sessions.filter(s=>wkOf(s.label)===curWk):prog.sessions;
   const tot=sess.exercises.reduce((a,e)=>a+e.sets,0);
   const isPlyoSess=sess.exercises.length>0&&(sess.exercises[0].type==='Plyo'||sess.exercises[0].type==='Distance'||sess.exercises[0].type==='Interval');
   const est=isPlyoSess?Math.round((sess.exercises.reduce((a,e)=>a+e.sets*((e.workS||0)+(e.rest||90)),0)/60+5)/5)*5:Math.round((tot*3.2+sess.exercises.length*1.2)/5)*5;
@@ -512,14 +520,18 @@ function Home({planId,hist,streak,onStart,onSettings}){
           <Btn onClick={()=>onStart(sess)} ch="Start Session"
             style={{width:'100%',height:50,borderRadius:12,background:'linear-gradient(135deg,#0C4A6E,'+A+')',color:'#000',fontSize:16,fontWeight:800}}/>
         </>} style={{marginBottom:16}}/>
-        <div style={{fontSize:12,fontWeight:700,marginBottom:8}}>All Sessions</div>
-        <div style={{display:'grid',gridTemplateColumns:'repeat('+prog.sessions.length+',1fr)',gap:8}}>
-          {prog.sessions.map((s,i)=>{
+        {many?<div style={{display:'flex',alignItems:'center',justifyContent:'space-between',marginBottom:8}}>
+          <Btn onClick={()=>setWv(Math.max(1,curWk-1))} ch="&#8249;" style={{width:32,height:28,borderRadius:8,background:S,border:'1px solid '+B,color:curWk>1?'#fff':'#444',fontSize:16}}/>
+          <div style={{fontSize:12,fontWeight:700}}>Week {curWk} of {maxWk}</div>
+          <Btn onClick={()=>setWv(Math.min(maxWk,curWk+1))} ch="&#8250;" style={{width:32,height:28,borderRadius:8,background:S,border:'1px solid '+B,color:curWk<maxWk?'#fff':'#444',fontSize:16}}/>
+        </div>:<div style={{fontSize:12,fontWeight:700,marginBottom:8}}>All Sessions</div>}
+        <div style={{display:'grid',gridTemplateColumns:many?'repeat(2,1fr)':'repeat('+prog.sessions.length+',1fr)',gap:8}}>
+          {shown.map((s,i)=>{
             const isSel=s.label===active,isRec=s.label===rec;
             return<div key={i} onClick={()=>setSel(s.label===sel?null:s.label)}
               style={{padding:'9px 6px',borderRadius:12,textAlign:'center',cursor:'pointer',
                 background:isSel?'rgba(56,189,248,0.15)':'transparent',border:'1px '+(s.optional&&!isSel?'dashed':'solid')+' '+(isSel?A:B)}}>
-              <div style={{fontSize:12,fontWeight:700,color:isSel?'#fff':'#9CA3AF'}}>{s.label}</div>
+              <div style={{fontSize:12,fontWeight:700,color:isSel?'#fff':'#9CA3AF'}}>{many?s.label.replace(/^Week \d+ • /,''):s.label}</div>
               {isRec&&!isSel&&<div style={{fontSize:9,color:A,marginTop:1}}>&#9658; next</div>}
             </div>;
           })}
@@ -591,10 +603,10 @@ function SessionOverview({planId,sess,hist,unit,swaps,onSaveSwap,onBegin,onBack,
               <div style={{fontSize:12,color:'#9CA3AF',marginBottom:2}}>{e.easy?fmtTime(e.workS)+' easy pace':e.sets+' sets \u00d7 '+fmtTime(e.workS)+' hard \u2022 '+fmtTime(e.rest)+' easy'}</div>
               <div style={{fontSize:11,color:'#6B7280'}}>{e.cue}</div>
             </>:<>
-              <div style={{fontSize:12,color:'#9CA3AF',marginBottom:2}}>{e.sets} sets &times; {e.rLo}&ndash;{e.rHi} reps</div>
+              <div style={{fontSize:12,color:'#9CA3AF',marginBottom:2}}>{e.sets} {e.sets===1?'set':'sets'} &times; {e.rLo===e.rHi?e.rLo:e.rLo+'–'+e.rHi} {e.rHi===1?'rep':'reps'}</div>
               {e.pctOf&&e.pct!=null&&(oneRM&&oneRM[e.pctOf]?
-                <div style={{fontSize:11,color:A,fontWeight:600,marginBottom:2}}>{e.pct}% of {e.pctOf} 1RM &bull; target &asymp;{toDisp(roundPlate(oneRM[e.pctOf]*e.pct/100),unit)}{unit}</div>
-                :<div style={{fontSize:11,color:'#6B7280',marginBottom:2}}>{e.pct}% of {e.pctOf} 1RM &mdash; test your max in Week 1 first</div>)}
+                <div style={{fontSize:11,color:A,fontWeight:600,marginBottom:2}}>{plPctText(e)} &bull; target &asymp;{toDisp(plTarget(e,oneRM),unit)}{unit}</div>
+                :<div style={{fontSize:11,color:'#6B7280',marginBottom:2}}>{plPctText(e)} &mdash; test your max in Week 1 first</div>)}
               {e.cue&&<div style={{fontSize:11,color:'#6B7280',marginTop:2}}>{e.cue}</div>}
             </>}
             {swapped&&<Btn onClick={()=>onSaveSwap(sk(i),null)} ch={'Reset to '+e.name}
@@ -643,7 +655,7 @@ function ActiveWorkout({planId,sess,hist,unit,swaps,onSaveSwap,onDone,onExit,one
         logged:[],curR:''};
     }
     const pb=prevBest(hist,sess.label,name);
-    const target=(e.pctOf&&e.pct!=null&&oneRM&&oneRM[e.pctOf])?roundPlate(oneRM[e.pctOf]*e.pct/100):null;
+    const target=plTarget(e,oneRM);
     return{...e,name,base:e.name,ei:i,pb,atb:allBest(hist,name),
       pn:lastNotes(hist,sess.label,name),notes:'',
       logged:[],  // completed sets
@@ -883,7 +895,7 @@ function ActiveWorkout({planId,sess,hist,unit,swaps,onSaveSwap,onDone,onExit,one
     const data=exs.map(e=>{
       e.logged.forEach(s=>{const kg=s.kg||0;vol+=kg*(s.reps||0);
         if(kg>0&&(()=>{const hb=allBest(hist,e.name);return hb===null||kg>hb;})()&&!prs.find(p=>p.name===e.name))prs.push({name:e.name,weight:toDisp(kg,unit)});});
-      if(e.hitTop)toIncrease.push(e.name);
+      if(e.hitTop&&!e.pctOf&&!toIncrease.includes(e.name))toIncrease.push(e.name);
       return{name:e.name,rHi:e.rHi||null,type:e.type,notes:e.notes||'',
         sets:e.logged.map(s=>({kg:s.kg||0,reps:s.reps||0,rpe:s.rpe,t:s.t!=null?s.t:null}))};
     }).filter(e=>e.sets.length||e.notes);
@@ -937,10 +949,10 @@ function ActiveWorkout({planId,sess,hist,unit,swaps,onSaveSwap,onDone,onExit,one
               {cur.cue&&<div style={{fontSize:12,color:'#444',marginTop:3}}>{cur.cue}</div>}
               {cur.pb!=null&&<div style={{fontSize:12,color:'#444',marginTop:3}}>Previous best: <span style={{color:'#888',fontWeight:600}}>{cur.pb}m</span></div>}
             </>:<>
-              <div style={{fontSize:13,color:'#555'}}>{cur.sets} sets &bull; {cur.rLo}&ndash;{cur.rHi} reps</div>
+              <div style={{fontSize:13,color:'#555'}}>{cur.sets} {cur.sets===1?'set':'sets'} &bull; {cur.rLo===cur.rHi?cur.rLo:cur.rLo+'–'+cur.rHi} {cur.rHi===1?'rep':'reps'}</div>
               {cur.pctOf&&cur.pct!=null&&(oneRM&&oneRM[cur.pctOf]?
-                <div style={{fontSize:12,color:A,fontWeight:600,marginTop:3}}>{cur.pct}% of {cur.pctOf} 1RM &bull; target &asymp;{toDisp(roundPlate(oneRM[cur.pctOf]*cur.pct/100),unit)}{unit}</div>
-                :<div style={{fontSize:12,color:'#444',marginTop:3}}>{cur.pct}% of {cur.pctOf} 1RM &mdash; test your max in Week 1 first</div>)}
+                <div style={{fontSize:12,color:A,fontWeight:600,marginTop:3}}>{plPctText(cur)} &bull; target &asymp;{toDisp(plTarget(cur,oneRM),unit)}{unit}</div>
+                :<div style={{fontSize:12,color:'#444',marginTop:3}}>{plPctText(cur)} &mdash; test your max in Week 1 first</div>)}
               {cur.pb!=null&&<div style={{fontSize:12,color:'#444',marginTop:3}}>Previous best: <span style={{color:'#888',fontWeight:600}}>{toDisp(cur.pb,unit)}{unit}</span></div>}
               {lEx&&lEx.sets&&lEx.sets.some(s=>s.reps>=cur.rHi)&&<div style={{fontSize:12,color:A,fontWeight:600,marginTop:4}}>&#8593; You maxed reps last time — add weight today</div>}
             </>}
@@ -1548,7 +1560,7 @@ function Settings({name,unit,planId,onSave,onReset,onResetAll,onClose,email,onSi
         </>}/>
         {p==='pl'&&<><div style={{fontSize:11,color:'#6B7280',fontWeight:700,textTransform:'uppercase',letterSpacing:'0.05em',marginBottom:8}}>Your 1RMs ({u})</div>
         <Card style={{marginBottom:14,display:'flex',flexDirection:'column',gap:12}} ch={<>
-          <div style={{fontSize:11,color:'#6B7280',lineHeight:1.5}}>Set automatically from your Week 1 max tests and Week 13 retest — edit here if you need to correct one.</div>
+          <div style={{fontSize:11,color:'#6B7280',lineHeight:1.5}}>Set automatically from your Week 1 max tests, Week 7 test and Week 14 retest — edit here if you need to correct one.</div>
           <div style={{display:'grid',gridTemplateColumns:'1fr 1fr 1fr',gap:8}}>
             <div><div style={{fontSize:11,color:'#9CA3AF',fontWeight:600,marginBottom:6,textAlign:'center'}}>Squat</div>
               <input value={sq} onChange={e=>setSq(e.target.value)} onBlur={()=>onSavePR('squat',sq)} type="text" inputMode="decimal" pattern="[0-9.]*" autoComplete="off" placeholder="&mdash;"
