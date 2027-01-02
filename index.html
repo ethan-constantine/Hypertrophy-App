@@ -175,12 +175,38 @@ function buildPLSessions(){
   add(14,4,'Deadlift Retest',retest('deadlift'));
   return S;
 }
+// ── 5-WEEK SINGLE-LIFT BLOCKS (Bench Boost / Squat Surge / Deadlift Blitz) ──────────────────────
+// Week 1 max test, Weeks 2-4 a classic 3-week high-frequency block (6x6 @70, 7x5 @75, 8x4 @80,
+// 10x3 @85 of a 90% training max, 4 sessions/week), Week 5 3-attempt retest. One lift only.
+// Weekly jumps: bench +2.5kg then +5kg, squat/deadlift +5kg then +10kg.
+const PL_JR=[[[6,6,70]],[[7,5,75]],[[8,4,80]],[[10,3,85]]];
+function buildJrSessions(lift,jumps){
+  const S=[],nm=PL_LIFT[lift],L=lift.charAt(0).toUpperCase()+lift.slice(1);
+  S.push({key:'w1d1',label:'Week 1 • '+L+' Max Test',exercises:[
+    plMaxEx(nm,lift,240,'Warm up thoroughly in small jumps, then work up to a true 1-rep max'+(lift==='deadlift'?'':' with a spotter/safety bars')+'. Allow 30–45 min including warm-up. This sets every weight in the plan.')]});
+  const notes=[
+    'Week 2 — four sessions this week, one lift only. Weights should feel very manageable.',
+    'Week 3 — same sessions, a little heavier. Every rep clean; rest as long as you need between sets.',
+    'Week 4 — the heaviest week. Stay tight and keep every rep the same. Rest 2–3 days after Day 4 before your retest.',
+  ];
+  [2,3,4].forEach((wk,i)=>{
+    PL_JR.forEach((rows,d)=>{
+      S.push({key:'w'+wk+'d'+(d+1),label:'Week '+wk+' • Day '+(d+1)+': '+L,exercises:plRows(lift,rows,notes[i],jumps[i])});
+    });
+  });
+  const RT='Retest — take 2–3 rest days after Week 4 first. Warm up in small jumps (30–45 min total), use a spotter/safety bars, and take full rest between attempts.';
+  S.push({key:'w5d1',label:'Week 5 • '+L+' Retest',exercises:[
+    plPctEx(nm+' — Attempt 1',lift,90,1,1,1,8,240,'Opener — fast and crisp, should feel easy. '+RT),
+    plPctEx(nm+' — Attempt 2',lift,95,1,1,1,9,300,'Second attempt — heavy but controlled. Only continue if attempt 1 moved well.'),
+    plMaxEx(nm+' — Attempt 3 (New Max)',lift,300,'Go for a new 1-rep max. Log the heaviest weight you complete — it replaces your stored max. Stop at attempt 2 if form or bar speed has dropped.')]});
+  return S;
+}
 const roundPlate=kg=>Math.round(kg/2.5)*2.5;
 // Target weight for a percentage-based set (training-max sets use 90% of the stored 1RM, plus any weekly jump).
 const plTarget=(e,rm)=>(e&&e.pctOf&&e.pct!=null&&rm&&rm[e.pctOf])?roundPlate(rm[e.pctOf]*(e.tm?PL_TM:1)*e.pct/100+(e.addKg||0)):null;
 const plPctText=e=>e.pct+'% of '+e.pctOf+(e.tm?' training max':' 1RM')+(e.addKg?' + '+e.addKg+'kg':'');
 
-const APP_VERSION='2027.01.02-2';
+const APP_VERSION='2027.01.02-3';
 const PROGS={
   ppl:{id:'ppl',name:'Push / Pull / Legs',short:'PPL',freq:'6x / week',sessions:[
     {key:'push',label:'Push',exercises:[ex('Flat Barbell Bench Press',3,6,10,'Compound',8),ex('Incline Dumbbell Press',2,8,12,'Compound',8),ex('Standing Overhead Press',3,8,10,'Compound',8),ex('Dumbbell Lateral Raise',4,12,15,'Isolation',10),ex('Cable Overhead Tricep Extension',3,10,12,'Isolation',10),ex('Cable Pushdown (Rope)',2,12,15,'Isolation',10)]},
@@ -189,7 +215,10 @@ const PROGS={
   ul:{id:'ul',name:'Upper / Lower',short:'U/L',freq:'4x / week',sessions:[
     {key:'upper',label:'Upper',exercises:[ex('Flat Barbell Bench Press',2,6,10,'Compound',8),ex('Bent Over Barbell Row',2,8,10,'Compound',8),ex('Dumbbell Lateral Raise',4,12,15,'Isolation',10),ex('V-Bar Lat Pulldown',3,8,12,'Compound',8),ex('Cable Chest Fly',3,12,15,'Isolation',10),ex('Cable Overhead Tricep Extension',2,10,12,'Isolation',10),ex('Barbell Curl',2,10,12,'Isolation',10)]},
     {key:'lower',label:'Lower',exercises:[ex('Barbell Back Squat',3,5,8,'Compound',8),ex('Romanian Deadlift',3,8,12,'Compound',8),ex('Hip Thrust',3,8,10,'Isolation',10),ex('Leg Extension Machine',3,12,15,'Isolation',10),ex('Seated Leg Curl',3,10,12,'Isolation',10)]}]},
-  pl:{id:'pl',name:'Beginners Powerlifting Plan',short:'Power',freq:'4x / week',sessions:buildPLSessions()}
+  pl:{id:'pl',name:'Beginners Powerlifting Plan',short:'Power',freq:'4x / week',usesRM:true,sessions:buildPLSessions()},
+  bb:{id:'bb',name:'Bench Boost',short:'Bench',freq:'4x / week • 5 weeks',usesRM:true,sessions:buildJrSessions('bench',[0,2.5,5])},
+  ss:{id:'ss',name:'Squat Surge',short:'Squat',freq:'4x / week • 5 weeks',usesRM:true,sessions:buildJrSessions('squat',[0,5,10])},
+  dl:{id:'dl',name:'Deadlift Blitz',short:'Dead',freq:'4x / week • 5 weeks',usesRM:true,sessions:buildJrSessions('deadlift',[0,5,10])}
 };
 
 const toDisp=(kg,u)=>u==='kg'?Math.round(kg*10)/10:Math.round(kg/0.4536*10)/10;
@@ -1558,9 +1587,9 @@ function Settings({name,unit,planId,onSave,onReset,onResetAll,onClose,email,onSi
             </div>}
           </div>
         </>}/>
-        {p==='pl'&&<><div style={{fontSize:11,color:'#6B7280',fontWeight:700,textTransform:'uppercase',letterSpacing:'0.05em',marginBottom:8}}>Your 1RMs ({u})</div>
+        {PROGS[p]&&PROGS[p].usesRM&&<><div style={{fontSize:11,color:'#6B7280',fontWeight:700,textTransform:'uppercase',letterSpacing:'0.05em',marginBottom:8}}>Your 1RMs ({u})</div>
         <Card style={{marginBottom:14,display:'flex',flexDirection:'column',gap:12}} ch={<>
-          <div style={{fontSize:11,color:'#6B7280',lineHeight:1.5}}>Set automatically from your Week 1 max tests, Week 7 test and Week 14 retest — edit here if you need to correct one.</div>
+          <div style={{fontSize:11,color:'#6B7280',lineHeight:1.5}}>Set automatically from your max tests and retests — edit here if you need to correct one.</div>
           <div style={{display:'grid',gridTemplateColumns:'1fr 1fr 1fr',gap:8}}>
             <div><div style={{fontSize:11,color:'#9CA3AF',fontWeight:600,marginBottom:6,textAlign:'center'}}>Squat</div>
               <input value={sq} onChange={e=>setSq(e.target.value)} onBlur={()=>onSavePR('squat',sq)} type="text" inputMode="decimal" pattern="[0-9.]*" autoComplete="off" placeholder="&mdash;"
