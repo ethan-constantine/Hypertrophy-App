@@ -31,7 +31,7 @@ const {useState,useEffect,useRef}=React;
 const sb=supabase.createClient('https://prsyzlykkyjdprbiufax.supabase.co','sb_publishable_EqciJCpDuW9Im21ZX2Ak_A_8hLHGbtx');
 
 const A='#38BDF8',G='#7DD3FC',R='#F87171',S='#161B22',B='#293241';
-const K={ob:'cf.ob',nm:'cf.nm',ut:'cf.ut',pl:'cf.pl',hi:'cf.hi',st:'cf.st',cl:'cf.cl',nu:'cf.nu',nr:'cf.nr',sw:'cf.sw',pr:'cf.pr'};
+const K={ob:'cf.ob',nm:'cf.nm',ut:'cf.ut',pl:'cf.pl',hi:'cf.hi',st:'cf.st',cl:'cf.cl',nu:'cf.nu',nr:'cf.nr',sw:'cf.sw',pr:'cf.pr',cw:'cf.cw'};
 const ld=(k,d)=>{try{const v=localStorage.getItem(k);return v!=null?JSON.parse(v):d;}catch{return d;}};
 const sv=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));}catch{}};
 
@@ -206,7 +206,7 @@ const roundPlate=kg=>Math.round(kg/2.5)*2.5;
 const plTarget=(e,rm)=>(e&&e.pctOf&&e.pct!=null&&rm&&rm[e.pctOf])?roundPlate(rm[e.pctOf]*(e.tm?PL_TM:1)*e.pct/100+(e.addKg||0)):null;
 const plPctText=e=>e.pct+'% of '+e.pctOf+(e.tm?' training max':' 1RM')+(e.addKg?' + '+e.addKg+'kg':'');
 
-const APP_VERSION='2027.01.02-3';
+const APP_VERSION='2027.01.02-4';
 const PROGS={
   ppl:{id:'ppl',name:'Push / Pull / Legs',short:'PPL',freq:'6x / week',sessions:[
     {key:'push',label:'Push',exercises:[ex('Flat Barbell Bench Press',3,6,10,'Compound',8),ex('Incline Dumbbell Press',2,8,12,'Compound',8),ex('Standing Overhead Press',3,8,10,'Compound',8),ex('Dumbbell Lateral Raise',4,12,15,'Isolation',10),ex('Cable Overhead Tricep Extension',3,10,12,'Isolation',10),ex('Cable Pushdown (Rope)',2,12,15,'Isolation',10)]},
@@ -571,13 +571,151 @@ function Home({planId,hist,streak,onStart,onSettings}){
 }
 
 // ── PROGRAMMES ────────────────────────────────────────────────────────────────
-function Programmes({planId,onStart}){
+// ── MY WORKOUTS (custom workouts, saved only to the signed-in account) ─────────────────────────
+let progModeMem='plans'; // remembers Programmes / My Workouts choice while moving between screens
+const CW_REST=[45,60,90,120,180,240];
+const cwId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const cwBlank=()=>({id:cwId(),name:'',sets:3,rLo:8,rHi:12,rest:90,type:'Compound'});
+// Turn a saved custom workout into a session the normal workout screens can run
+const cwToSess=w=>({key:'cw_'+w.id,label:w.name,custom:true,exercises:w.exercises.filter(e=>e.name.trim()).map(e=>({...ex(e.name.trim(),e.sets,e.rLo,Math.max(e.rLo,e.rHi),e.type||'Compound',8,'',e.rest)}))});
+const cwEst=s=>{const tot=s.exercises.reduce((a,e)=>a+e.sets,0);return{tot,min:Math.max(5,Math.round((tot*3.2+s.exercises.length*1.2)/5)*5)};};
+function cwExerciseNames(hist){
+  const set=new Set();
+  Object.values(PROGS).forEach(p=>p.sessions.forEach(s=>s.exercises.forEach(e=>{if(e.type!=='Max'&&!/ — /.test(e.name))set.add(e.name);})));
+  Object.entries(ALT).forEach(([k,v])=>{set.add(k);(v||[]).forEach(x=>set.add(x));});
+  (hist||[]).forEach(h=>(h.exercises||[]).forEach(e=>{if(e&&e.name)set.add(e.name);}));
+  return [...set].sort((a,b)=>a.localeCompare(b));
+}
+const cwIn={height:44,borderRadius:10,background:'#0D1117',border:'1px solid '+B,color:'#fff',fontSize:16,padding:'0 12px',width:'100%',boxSizing:'border-box'};
+const cwLbl={fontSize:10,color:'#6B7280',fontWeight:700,textTransform:'uppercase',letterSpacing:'0.05em',marginBottom:4};
+
+function CwEditor({init,names,taken,onSave,onDelete,onCancel}){
+  const [w,setW]=useState(()=>init?JSON.parse(JSON.stringify(init)):{id:cwId(),name:'',exercises:[cwBlank()]});
+  const [err,setErr]=useState('');
+  const [delArm,setDelArm]=useState(false);
+  const setEx=(i,patch)=>setW(p=>({...p,exercises:p.exercises.map((e,j)=>j===i?{...e,...patch}:e)}));
+  const move=(i,d)=>setW(p=>{const a=[...p.exercises];const j=i+d;if(j<0||j>=a.length)return p;[a[i],a[j]]=[a[j],a[i]];return{...p,exercises:a};});
+  const num=(v,lo,hi)=>{const n=parseInt(v,10);return isNaN(n)?lo:Math.min(hi,Math.max(lo,n));};
+  function save(){
+    const name=w.name.trim();
+    const exs=w.exercises.filter(e=>e.name.trim()).map(e=>({...e,name:e.name.trim(),rHi:Math.max(e.rLo,e.rHi)}));
+    if(!name){setErr('Give your workout a name.');return;}
+    if(taken.includes(name.toLowerCase())){setErr('You already have a workout called that — pick another name.');return;}
+    if(!exs.length){setErr('Add at least one exercise with a name.');return;}
+    onSave({...w,name,exercises:exs});
+  }
+  return(
+    <div>
+      <div style={{display:'flex',alignItems:'center',gap:10,marginBottom:14}}>
+        <Btn onClick={onCancel} ch="&#8249;" style={{width:36,height:36,borderRadius:10,background:S,border:'1px solid '+B,color:'#fff',fontSize:20}}/>
+        <div style={{fontSize:18,fontWeight:800}}>{init?'Edit workout':'New workout'}</div>
+      </div>
+      <div style={cwLbl}>Workout name</div>
+      <input value={w.name} onChange={e=>{setW({...w,name:e.target.value});setErr('');}} placeholder="e.g. Arm Day" maxLength={40} style={{...cwIn,marginBottom:14}}/>
+      <datalist id="cw-names">{names.map(n=><option key={n} value={n}/>)}</datalist>
+      {w.exercises.map((e,i)=>(
+        <Card key={e.id} style={{marginBottom:10}} ch={<>
+          <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',marginBottom:6}}>
+            <div style={{fontSize:12,fontWeight:700,color:A}}>Exercise {i+1}</div>
+            <div style={{display:'flex',gap:6}}>
+              <Btn onClick={()=>move(i,-1)} dis={i===0} ch="&#8593;" style={{width:30,height:28,borderRadius:8,background:'#1E1E1E',border:'1px solid '+B,color:'#fff',fontSize:13}}/>
+              <Btn onClick={()=>move(i,1)} dis={i===w.exercises.length-1} ch="&#8595;" style={{width:30,height:28,borderRadius:8,background:'#1E1E1E',border:'1px solid '+B,color:'#fff',fontSize:13}}/>
+              <Btn onClick={()=>setW(p=>({...p,exercises:p.exercises.filter((_,j)=>j!==i)}))} ch="&#10005;" style={{width:30,height:28,borderRadius:8,background:'#1E1E1E',border:'1px solid '+B,color:R,fontSize:13}}/>
+            </div>
+          </div>
+          <input value={e.name} onChange={v=>{setEx(i,{name:v.target.value});setErr('');}} list="cw-names" placeholder="Exercise name — pick or type your own" maxLength={50} style={{...cwIn,marginBottom:10}}/>
+          <div style={{display:'flex',gap:8,marginBottom:10}}>
+            <div style={{flex:1}}>
+              <div style={cwLbl}>Sets</div>
+              <div style={{display:'flex',alignItems:'center',gap:4}}>
+                <Btn onClick={()=>setEx(i,{sets:Math.max(1,e.sets-1)})} ch="&minus;" style={{width:34,height:40,borderRadius:8,background:'#1E1E1E',border:'1px solid '+B,color:'#fff',fontSize:18}}/>
+                <div style={{flex:1,textAlign:'center',fontSize:18,fontWeight:800}}>{e.sets}</div>
+                <Btn onClick={()=>setEx(i,{sets:Math.min(15,e.sets+1)})} ch="+" style={{width:34,height:40,borderRadius:8,background:'#1E1E1E',border:'1px solid '+B,color:'#fff',fontSize:18}}/>
+              </div>
+            </div>
+            <div style={{flex:1}}>
+              <div style={cwLbl}>Reps (min–max)</div>
+              <div style={{display:'flex',alignItems:'center',gap:4}}>
+                <input type="number" inputMode="numeric" value={e.rLo} onChange={v=>setEx(i,{rLo:num(v.target.value,1,100)})} style={{...cwIn,height:40,padding:'0 6px',textAlign:'center'}}/>
+                <div style={{color:'#6B7280'}}>&ndash;</div>
+                <input type="number" inputMode="numeric" value={e.rHi} onChange={v=>setEx(i,{rHi:num(v.target.value,1,100)})} style={{...cwIn,height:40,padding:'0 6px',textAlign:'center'}}/>
+              </div>
+            </div>
+          </div>
+          <div style={{display:'flex',gap:8}}>
+            <div style={{flex:1}}>
+              <div style={cwLbl}>Rest</div>
+              <select value={e.rest} onChange={v=>setEx(i,{rest:+v.target.value})} style={{...cwIn,height:40}}>
+                {CW_REST.map(r=><option key={r} value={r}>{r<60?r+' sec':(r/60)+' min'}</option>)}
+              </select>
+            </div>
+            <div style={{flex:1}}>
+              <div style={cwLbl}>Type</div>
+              <div style={{display:'flex',background:'#0D1117',border:'1px solid '+B,borderRadius:10,padding:3,height:40,boxSizing:'border-box'}}>
+                {['Compound','Isolation'].map(t=><div key={t} onClick={()=>setEx(i,{type:t})} style={{flex:1,display:'flex',alignItems:'center',justifyContent:'center',borderRadius:7,fontSize:11,fontWeight:700,cursor:'pointer',background:e.type===t?A:'transparent',color:e.type===t?'#000':'#9CA3AF'}}>{t}</div>)}
+              </div>
+            </div>
+          </div>
+        </>}/>
+      ))}
+      <Btn onClick={()=>setW(p=>({...p,exercises:[...p.exercises,cwBlank()]}))} ch="+ Add exercise"
+        style={{width:'100%',height:46,borderRadius:12,background:'transparent',border:'1px dashed '+A,color:A,fontSize:14,fontWeight:700,marginBottom:14}}/>
+      {err&&<div style={{fontSize:13,color:R,marginBottom:10}}>{err}</div>}
+      <Btn onClick={save} ch="Save workout" style={{width:'100%',height:50,borderRadius:12,background:'linear-gradient(135deg,#0C4A6E,'+A+')',color:'#000',fontSize:16,fontWeight:800,marginBottom:10}}/>
+      {init&&<Btn onClick={()=>{if(delArm)onDelete(w.id);else setDelArm(true);}} ch={delArm?'Tap again to delete this workout':'Delete workout'}
+        style={{width:'100%',height:44,borderRadius:12,background:'transparent',border:'1px solid '+(delArm?R:B),color:R,fontSize:13,fontWeight:700}}/>}
+      <div style={{fontSize:11,color:'#6B7280',textAlign:'center',marginTop:14}}>Your workouts are saved to your account only — nobody else can see them.</div>
+    </div>
+  );
+}
+
+function MyWorkouts({list,hist,onSaveList,onStart}){
+  const [edit,setEdit]=useState(null); // null = list, 'new' = new workout, object = editing
+  const names=React.useMemo(()=>cwExerciseNames(hist),[hist]);
+  if(edit){
+    const init=edit==='new'?null:edit;
+    const taken=list.filter(w=>!init||w.id!==init.id).map(w=>w.name.toLowerCase());
+    return<CwEditor init={init} names={names} taken={taken} onCancel={()=>setEdit(null)}
+      onSave={w=>{onSaveList(init?list.map(x=>x.id===w.id?w:x):[...list,w]);setEdit(null);}}
+      onDelete={id=>{onSaveList(list.filter(x=>x.id!==id));setEdit(null);}}/>;
+  }
+  return(
+    <div>
+      {!list.length&&<div style={{textAlign:'center',padding:'26px 10px 20px',color:'#9CA3AF',fontSize:13,lineHeight:1.5}}>
+        <div style={{fontSize:28,marginBottom:6}}>&#128221;</div>
+        Build your own sessions — pick exercises or type your own, then set the sets, reps and rest.<br/>They're saved to your account only.
+      </div>}
+      {list.map(w=>{const s=cwToSess(w);const {tot,min}=cwEst(s);return(
+        <Card key={w.id} style={{marginBottom:10}} ch={<>
+          <div style={{fontSize:14,fontWeight:700,marginBottom:3}}>{w.name}</div>
+          <div style={{fontSize:12,color:'#9CA3AF',marginBottom:10}}>{s.exercises.length} {s.exercises.length===1?'exercise':'exercises'} &bull; {tot} sets &bull; ~{min} min</div>
+          <div style={{display:'flex',gap:8}}>
+            <Btn onClick={()=>onStart(s)} ch="Start" style={{flex:1,height:40,borderRadius:10,background:A,color:'#000',fontSize:14,fontWeight:800}}/>
+            <Btn onClick={()=>setEdit(w)} ch="Edit" style={{width:80,height:40,borderRadius:10,background:'#1E1E1E',border:'1px solid '+B,color:'#fff',fontSize:13,fontWeight:700}}/>
+          </div>
+        </>}/>
+      );})}
+      <Btn onClick={()=>setEdit('new')} ch="+ Create a workout"
+        style={{width:'100%',height:50,borderRadius:12,background:'linear-gradient(135deg,#0C4A6E,'+A+')',color:'#000',fontSize:15,fontWeight:800,marginTop:4}}/>
+    </div>
+  );
+}
+
+function Programmes({planId,onStart,cw,hist,onSaveCw}){
   const [view,setView]=useState(planId);
+  const [mode,setModeS]=useState(progModeMem);
+  const setMode=m=>{progModeMem=m;setModeS(m);};
   const prog=PROGS[view];
   return(
     <FS scroll>
       <div style={{padding:'60px 20px 20px'}}>
-        <div style={{fontSize:22,fontWeight:800,marginBottom:12}}>Programmes</div>
+        <div style={{fontSize:22,fontWeight:800,marginBottom:12}}>{mode==='mine'?'My Workouts':'Programmes'}</div>
+        <div style={{display:'flex',background:S,border:'1px solid '+B,borderRadius:12,padding:4,marginBottom:12}}>
+          {[['plans','Programmes'],['mine','My Workouts']].map(([id,l])=><div key={id} onClick={()=>setMode(id)}
+            style={{flex:1,textAlign:'center',padding:10,borderRadius:9,fontSize:13,fontWeight:700,cursor:'pointer',
+              background:mode===id?A:'transparent',color:mode===id?'#000':'#9CA3AF'}}>{l}</div>)}
+        </div>
+        {mode==='mine'?<MyWorkouts list={cw} hist={hist} onSaveList={onSaveCw} onStart={s=>onStart(s,'custom')}/>:<>
         <div style={{display:'flex',background:S,border:'1px solid '+B,borderRadius:12,padding:4,marginBottom:14}}>
           {Object.values(PROGS).map(p=><div key={p.id} onClick={()=>setView(p.id)}
             style={{flex:1,textAlign:'center',padding:10,borderRadius:9,fontSize:13,fontWeight:700,cursor:'pointer',
@@ -592,6 +730,7 @@ function Programmes({planId,onStart}){
             <div style={{fontSize:12,color:'#9CA3AF'}}>{s.exercises.length} exercises &bull; {tot} sets &bull; ~{est} min</div>
           </>} onClick={()=>onStart(s,view)}/>;
         })}
+        </>}
       </div>
     </FS>
   );
@@ -607,7 +746,7 @@ function SessionOverview({planId,sess,hist,unit,swaps,onSaveSwap,onBegin,onBack,
       <div style={{padding:'60px 20px 0',flexShrink:0}}>
         <div style={{display:'flex',alignItems:'center',gap:10,marginBottom:10}}>
           <Btn onClick={onBack} ch="&#8249;" style={{width:36,height:36,borderRadius:10,background:'#1E1E1E',border:'1px solid '+B,color:'#fff',fontSize:22}}/>
-          <div style={{fontSize:12,color:'#9CA3AF',fontWeight:600}}>{PROGS[planId].name}</div>
+          <div style={{fontSize:12,color:'#9CA3AF',fontWeight:600}}>{PROGS[planId]?PROGS[planId].name:'My Workouts'}</div>
         </div>
         <div style={{fontSize:20,fontWeight:800,marginBottom:2}}>{sess.label}</div>
         <div style={{fontSize:13,color:'#9CA3AF',marginBottom:10}}>{sess.exercises.length} exercises &bull; {sess.exercises.reduce((a,e)=>a+e.sets,0)} sets</div>
@@ -1664,6 +1803,7 @@ function App(){
   const [hist,setHist]=useState([]);
   const [streak,setStreak]=useState(DEF_ST);
   const [oneRM,setOneRM]=useState(DEF_PR);
+  const [cw,setCw]=useState([]); // custom workouts (saved to this account only)
   const [cel,setCel]=useState([]);
   const [swaps,setSwaps]=useState({});
   const [nutrIn,setNutrIn]=useState(null);
@@ -1727,6 +1867,7 @@ function App(){
     const rs=ld(K.st,DEF_ST);setStreak({...DEF_ST,...rs,dates:Array.isArray(rs.dates)?rs.dates:[],total:rs.total||0});
     setCel(ld(K.cl,[]));setSwaps(ld(K.sw,{})||{});setNutrIn(ld(K.nu,null));setNutrRes(ld(K.nr,null));
     const rp=ld(K.pr,DEF_PR);setOneRM({...DEF_PR,...rp});
+    const rc=ld(K.cw,[]);setCw(Array.isArray(rc)?rc:[]);
     setTimeout(()=>setReady(true),300);
   },[]);
 
@@ -1742,7 +1883,7 @@ function App(){
         setOb(d.ob??false);setName(d.nm??'');setUnit(d.ut??'kg');setPlanId(PROGS[d.pl]?d.pl:'ppl');
         setHist(Array.isArray(d.hi)?d.hi:[]);setStreak(d.st?{...DEF_ST,...d.st}:DEF_ST);
         setCel(Array.isArray(d.cl)?d.cl:[]);setSwaps(d.sw||{});setNutrIn(d.nu??null);setNutrRes(d.nr??null);
-        setOneRM(d.pr?{...DEF_PR,...d.pr}:DEF_PR);
+        setOneRM(d.pr?{...DEF_PR,...d.pr}:DEF_PR);setCw(Array.isArray(d.cw)?d.cw:[]);sv(K.cw,Array.isArray(d.cw)?d.cw:[]);
         sv(K.ob,d.ob??false);sv(K.nm,d.nm??'');sv(K.ut,d.ut??'kg');sv(K.pl,d.pl??'ppl');
         sv(K.hi,d.hi??[]);sv(K.st,d.st??DEF_ST);sv(K.cl,d.cl??[]);sv(K.sw,d.sw??{});sv(K.nu,d.nu??null);sv(K.nr,d.nr??null);sv(K.pr,d.pr??DEF_PR);
       }
@@ -1754,12 +1895,12 @@ function App(){
   // Push this user's state to Supabase whenever it changes (debounced, batched into one row)
   useEffect(()=>{
     if(!authUser||!cloudReady||access!==true)return;
-    const payload={ob,nm:name,ut:unit,pl:planId,hi:hist,st:streak,cl:cel,sw:swaps,nu:nutrIn,nr:nutrRes,pr:oneRM};
+    const payload={ob,nm:name,ut:unit,pl:planId,hi:hist,st:streak,cl:cel,sw:swaps,nu:nutrIn,nr:nutrRes,pr:oneRM,cw};
     const t=setTimeout(()=>{
       sb.from('app_state').upsert({user_id:authUser.id,data:payload,updated_at:new Date().toISOString()}).then(({error})=>{if(error)console.error('cloud sync failed',error);});
     },600);
     return ()=>clearTimeout(t);
-  },[authUser,cloudReady,access,ob,name,unit,planId,hist,streak,cel,swaps,nutrIn,nutrRes,oneRM]);
+  },[authUser,cloudReady,access,ob,name,unit,planId,hist,streak,cel,swaps,nutrIn,nutrRes,oneRM,cw]);
 
   function savePrefs({name:nm,unit:u,planId:p}){setName(nm);setUnit(u);setPlanId(p);sv(K.nm,nm);sv(K.ut,u);sv(K.pl,p);}
   function saveSwap(key,val){const ns=val!=null?{...swaps,[key]:val}:(()=>{const c={...swaps};delete c[key];return c;})();setSwaps(ns);sv(K.sw,ns);}
@@ -1795,13 +1936,13 @@ function App(){
       {/* Screen area — position:relative so child position:absolute fills it */}
       <div style={{flex:1,position:'relative',overflow:'hidden'}}>
         {screen==='home'&&<Home planId={planId} hist={hist} streak={streak} onStart={sess=>startSess(sess,planId)} onSettings={()=>setScreen('settings')}/>}
-        {screen==='programmes'&&<Programmes planId={planId} onStart={(sess,pid)=>startSess(sess,pid)}/>}
+        {screen==='programmes'&&<Programmes planId={planId} onStart={(sess,pid)=>startSess(sess,pid)} cw={cw} hist={hist} onSaveCw={l=>{setCw(l);sv(K.cw,l);}}/>}
         {screen==='session'&&aS&&<SessionOverview planId={aS.planId} sess={aS.sess} hist={hist} unit={unit} swaps={swaps} onSaveSwap={saveSwap} onBegin={()=>setScreen('workout')} onBack={()=>{setScreen(tab);setAS(null);}} oneRM={oneRM}/>}
         {screen==='progress'&&<Progress hist={hist} unit={unit} onUpdate={(i,en)=>{const nh=en?hist.map((h,j)=>j===i?en:h):hist.filter((h,j)=>j!==i);setHist(nh);sv(K.hi,nh);}}/>}
         {screen==='nutrition'&&<Nutrition saved={nutrIn} savedRes={nutrRes} onSave={v=>{setNutrIn(v);sv(K.nu,v);}} onSaveRes={v=>{setNutrRes(v);sv(K.nr,v);}}/>}
         {screen==='settings'&&<Settings name={name} unit={unit} planId={planId} onSave={savePrefs} email={authUser&&authUser.email} onSignOut={()=>sb.auth.signOut()}
           onReset={pid=>{const nh=hist.filter(h=>h.planId!==pid);setHist(nh);sv(K.hi,nh);setStreak(s=>({...s,cur:0}));if(pid==='pl'){setOneRM(DEF_PR);sv(K.pr,DEF_PR);}setScreen('home');setTab('home');}}
-          onResetAll={()=>{Object.values(K).forEach(k=>{try{localStorage.removeItem(k);}catch{}});setOb(false);setName('');setUnit('kg');setPlanId('ppl');setHist([]);setStreak(DEF_ST);setCel([]);setSwaps({});setNutrIn(null);setNutrRes(null);setOneRM(DEF_PR);}}
+          onResetAll={()=>{Object.values(K).forEach(k=>{try{localStorage.removeItem(k);}catch{}});setOb(false);setName('');setUnit('kg');setPlanId('ppl');setHist([]);setStreak(DEF_ST);setCel([]);setSwaps({});setNutrIn(null);setNutrRes(null);setOneRM(DEF_PR);setCw([]);}}
           onClose={()=>setScreen(tab)} oneRM={oneRM} onSavePR={savePRFromSettings}/>}
         {screen==='complete'&&comp&&<WorkoutComplete entry={comp.entry} unit={unit} prs={comp.prs} duration={comp.duration} toIncrease={comp.toIncrease} onHome={()=>{setComp(null);setScreen('home');setTab('home');}}/>}
         {/* Workout — position:absolute same as all other working screens */}
